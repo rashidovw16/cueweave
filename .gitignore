@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+dist/
+.env*
+*.jsonl
+!examples/demo.jsonl
+*.sqlite*
+*.pem
+*.key
+*.p8
+*.mp3
+*.pdf

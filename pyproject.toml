@@ -1,0 +1,19 @@
+[build-system]
+requires = ["flit_core==3.12.0"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "cueweave"
+version = "0.1.0"
+description = "Offline cross-script search with traceable audio and document references"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+cueweave = "cueweave:main"
+
+[dependency-groups]
+checks = ["flit_core==3.12.0", "bandit==1.9.4", "pip-audit==2.10.1", "ruff==0.17.8", "zizmor==1.34.0"]

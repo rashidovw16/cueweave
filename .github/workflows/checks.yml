@@ -1,0 +1,43 @@
+name: Checks
+on: [push, pull_request]
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Offline search and security checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Scan history
+        run: |
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$RUNNER_TEMP/gl.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gl.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gl.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact .
+      - name: Install locked checks
+        run: |
+          python3 -m venv "$RUNNER_TEMP/checks"
+          echo 'uv==0.14.0 --hash=sha256:db600d1278ae358b79cad74f956e1e147a9d234303dbf67c2749bb9f0446bb66' > "$RUNNER_TEMP/bootstrap.txt"
+          "$RUNNER_TEMP/checks/bin/pip" install --require-hashes --only-binary=:all: -r "$RUNNER_TEMP/bootstrap.txt"
+          echo "$RUNNER_TEMP/checks/bin" >> "$GITHUB_PATH"
+      - name: Audit and test
+        run: |
+          uv sync --locked --only-group checks --no-build
+          source .venv/bin/activate
+          uv export --locked --only-group checks -o "$RUNNER_TEMP/deps.txt"
+          pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/deps.txt"
+          zizmor --offline .github/workflows
+          bandit -q cueweave.py
+          ruff check cueweave.py tests
+          ruff format --check cueweave.py tests
+          python -m unittest discover -s tests
+          uv build --wheel --no-build-isolation
+          uv pip install --no-index dist/*.whl
+          cueweave examples/demo.jsonl "kochat ekish" --uzbek --phrase
